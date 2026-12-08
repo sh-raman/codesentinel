@@ -1,0 +1,64 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# CodeSentinel AI — Docker Compose (Phase 1)
+#
+# Usage:
+#   docker compose up --build          # Build and start
+#   docker compose up -d               # Start in detached mode
+#   docker compose down                # Stop and remove containers
+#   docker compose down -v             # Stop and remove containers + volumes
+#   docker compose logs -f backend     # Stream logs
+#
+# This configuration runs the backend API service only.
+# SQLite is file-based and does NOT require a separate database container.
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: codesentinel-backend
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    # Load environment from .env file (not committed to version control).
+    # Copy .env.example to .env and fill in values before running.
+    env_file:
+      - path: .env
+        required: false   # Allow startup without .env (uses config defaults)
+
+    environment:
+      # Override DATABASE_URL to use the Docker volume mount path.
+      DATABASE_URL: sqlite+aiosqlite:////app/data/codesentinel.db
+      # Other values may be overridden here or in .env.
+      APP_ENV: development
+
+    volumes:
+      # Persist the SQLite database file across container restarts.
+      # Use a named volume so Docker manages the lifecycle.
+      - codesentinel_data:/app/data
+
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    # Limit resource usage to protect the development host.
+    # Adjust in production or when the pipeline is under load.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  codesentinel_data:
+    name: codesentinel_data
+    driver: local

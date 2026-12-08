@@ -1,0 +1,33 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite database & runtime data
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Documentation & tests (not needed in runtime image)
+docs/
+tests/
+README.md
+
+# OS / IDE
+.DS_Store
+.git/
+.gitignore
+.vscode/
+.idea/

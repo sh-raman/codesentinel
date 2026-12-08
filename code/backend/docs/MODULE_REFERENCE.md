@@ -1,0 +1,31 @@
+# CodeSentinel AI — Module Reference (Phases 1–7)
+
+| Module | Path | Responsibility | Status |
+|---|---|---|---|
+| Package root | `src/codesentinel/__init__.py` | Package version metadata (`__version__`) | Implemented |
+| App factory | `src/codesentinel/main.py` | Creates FastAPI app, configures CORS, registers routers, manages lifespan, handles unhandled exceptions | Implemented |
+| Configuration | `src/codesentinel/config.py` | `Settings` (`pydantic-settings`) loading `.env`, validating `log_level`, `app_env`, `port`, `database_url`, and exposing `get_settings()` | Implemented |
+| Health routes | `src/codesentinel/routes/health.py` | `GET /health` liveness endpoint and `GET /api/v1/health` readiness endpoint with DB probe | Implemented |
+| Request schemas | `src/codesentinel/schemas/request.py` | Pydantic v2 `VerificationRequest` and `AnalyzeRequest` with `camelCase` aliases and field bounds | Implemented |
+| Response schemas | `src/codesentinel/schemas/response.py` | Pydantic v2 contracts (`HealthResponse`, `ErrorResponse`, `AstSummary`, `SemanticProperty`, `PropertyValidationStatus`, `TestExecutionSummary`, `DiscoveredDefect`, `PipelineStage`, `PipelineStageId`, `StageStatus`, `VerificationStatus`, `VerificationReport`) | Implemented |
+| Declarative base | `src/codesentinel/database/base.py` | Shared SQLAlchemy `Base(DeclarativeBase)` with `NAMING_CONVENTION`, `new_uuid()`, and `utc_now()` | Implemented |
+| DB session & probe | `src/codesentinel/database/session.py` | Async SQLite engine (`aiosqlite`), `PRAGMA foreign_keys=ON` listener, `AsyncSessionLocal`, `get_db_session()`, `check_database_connectivity()` | Implemented |
+| ORM models | `src/codesentinel/database/models/` | 8 SQLAlchemy 2.x models (`SourceProgram`, `VerificationRun`, `PipelineStageRecord`, `SemanticPropertyRecord`, `PropertyValidationRecord`, `TestExecutionRecord`, `DiscoveredDefectRecord`, `CounterexampleRecord`) | Implemented |
+| Repositories | `src/codesentinel/database/repositories/` | 8 async repositories (`SourceProgramRepository`, `VerificationRunRepository`, `PipelineStageRepository`, `SemanticPropertyRepository`, `PropertyValidationRepository`, `TestExecutionRepository`, `DiscoveredDefectRepository`, `CounterexampleRepository`) | Implemented |
+| Analysis route | `src/codesentinel/routes/analyze.py` | Thin `POST /api/v1/analyze` endpoint delegating to `AnalysisService` | Implemented |
+| Analysis schemas | `src/codesentinel/schemas/analysis.py` | Pydantic v2 camelCase models (`AnalysisResponse`, `SyntaxValidationResult`, `ProgramSummary`, `FunctionInfo`, `ClassInfo`, `ImportInfo`, `ControlFlowInfo`, `FunctionCallInfo`, `ReturnStatementInfo`) | Implemented |
+| Syntax validator | `src/codesentinel/pipeline/syntax_validator.py` | Static `ast.parse()` validator capturing structured `SyntaxErrorDiagnostic` locations | Implemented |
+| AST analyzer | `src/codesentinel/pipeline/ast_analyzer.py` | Single-pass `ast.NodeVisitor` + `tokenize` comment counter extracting structural program info | Implemented |
+| Analysis service | `src/codesentinel/pipeline/analysis_service.py` | FastAPI-independent input validation, syntax+AST coordination, and atomic DB persistence | Implemented |
+| Context builder | `src/codesentinel/pipeline/context_builder.py` | Selects target functions from Phase 3 AST data and builds bounded source slices | Implemented |
+| Property generation service | `src/codesentinel/pipeline/property_generation_service.py` | Provider-independent candidate property generation, validation, reuse/regeneration, and persistence | Implemented |
+| Property routes & schemas | `src/codesentinel/routes/properties.py`, `src/codesentinel/schemas/properties.py` | `POST /api/v1/properties/generate` endpoint and camelCase request/response schemas | Implemented |
+| Validation engine & validators | `src/codesentinel/validation/` (`models.py`, `base.py`, `registry.py`, `engine.py`, `analyzers/evidence_analyzer.py`, `validators/`) | 7 general-purpose static validators (`structural`, `source_evidence`, `assumption`, `consistency`, `testability`, `reference_oracle`, `mutation`) | Implemented |
+| Validation service, routes & schemas | `src/codesentinel/pipeline/property_validation_service.py`, `src/codesentinel/routes/validation.py`, `src/codesentinel/schemas/validation.py` | Append-only validation persistence, `POST /api/v1/properties/validate`, and `GET /api/v1/properties/{property_id}/validations` | Implemented |
+| Isolated worker & client | `worker/` (`Dockerfile`, `runner.py`), `src/codesentinel/execution/` (`resource_limits.py`, `worker_protocol.py`, `worker_client.py`) | Hardened disposable container runner (`UID 10001`, `--network=none`, `--read-only`, `--cap-drop=ALL`) and strict JSON stdin/stdout protocol | Implemented |
+| Hypothesis & mutation testing | `src/codesentinel/testing/` (`hypothesis/strategies.py`, `hypothesis/property_compiler.py`, `hypothesis/test_builder.py`, `mutation/executor.py`) | Annotation-to-strategy mapping, AST-whitelisted property compiler, trusted harness generator, and isolated mutation executor | Implemented |
+| Execution service, routes & schemas | `src/codesentinel/pipeline/test_execution_service.py`, `src/codesentinel/routes/executions.py`, `src/codesentinel/schemas/executions.py` | Execution orchestration, defect/counterexample persistence, and `/api/v1/executions/*` endpoints | Implemented |
+| Verification orchestrator, routes & schemas | `src/codesentinel/pipeline/verification_orchestrator.py`, `src/codesentinel/routes/verification.py`, `src/codesentinel/schemas/verification.py` | End-to-end Phases 3–6 coordination, stage tracking, idempotency, `VerificationPipelineReport` aggregation, and `/api/v1/verification/*` endpoints | Implemented |
+| LLM abstraction & Gemini | `src/codesentinel/llm/` (`base.py`, `errors.py`, `factory.py`, `prompts.py`, `schemas.py`, `providers/gemini_provider.py`) | Provider protocol, normalized errors, `google-genai` adapter, versioned injection-hardened prompt, strict `extra="forbid"` JSON parser | Implemented |
+| Storage package | `src/codesentinel/storage/__init__.py` | Boundary for verification run persistence helpers | Stub |
+| Utils package | `src/codesentinel/utils/__init__.py` | Boundary for shared utility helpers (run IDs, input limits) | Stub |
